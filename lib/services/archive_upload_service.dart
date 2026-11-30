@@ -301,7 +301,7 @@ class ArchiveUploadService {
       final mediaInfo = getMediaTypeInfo(ext);
       final cleanFileName = sanitizeFileName(file.name);
       final timestamp = DateTime.now().microsecondsSinceEpoch;
-      final identifier = 'alatheer_${mediaInfo['appType']}_$timestamp';
+      final identifier = 'mirzaschool_${mediaInfo['appType']}_$timestamp';
 
       // Archive.org S3 Endpoint
       final uploadUri = Uri.parse(
@@ -325,7 +325,7 @@ class ArchiveUploadService {
         ..headers['x-archive-meta-title'] = encodedTitle
         ..headers['x-archive-meta-mediatype'] = mediaInfo['mediatype']!
         ..headers['x-archive-meta-collection'] = 'opensource_media'
-        ..headers['x-archive-meta-creator'] = 'Al-Atheer Publisher'
+        ..headers['x-archive-meta-creator'] = 'Mirza School Publisher'
         ..headers['x-archive-meta-subject'] = encodedCategory
         ..headers['Content-Type'] = mediaInfo['mime']!
         ..contentLength = totalBytes;

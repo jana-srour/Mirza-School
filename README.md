@@ -1,6 +1,18 @@
-# al_atheer
+# Mirza School
 
-A new Flutter project.
+Mirza School's cross-platform digital library and media app.
+
+## App icon
+
+`assets/icon.jpg` is the source image for the Android and iOS launcher icons and
+the splash logo. The web icon is generated from it as a circle with a navy
+background and gold border. After replacing the source image, regenerate all
+platform icons with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tool\generate_web_icon.ps1
+dart run flutter_launcher_icons
+```
 
 ## Accounts and password recovery
 
@@ -20,7 +32,7 @@ links.
 To enable password-reset links:
 
 1. In Supabase **Authentication → URL Configuration**, add
-   `al-atheer://reset-password` to the redirect URL allow list.
+   `mirza-school://reset-password` to the redirect URL allow list.
 2. Set Supabase **Site URL** to the deployed web app origin and add that exact
    origin to the redirect URL allow list. Keep local development origins there
    only for local testing.
@@ -28,13 +40,13 @@ To enable password-reset links:
    confirmation link (`{{ .ConfirmationURL }}`), which returns the recovery
    session to the redirect URL requested by the app.
 
-The Android app registers the `al-atheer://reset-password` callback. This client
-route check is not a substitute for Supabase authorization: keep Row Level
-Security enabled and ensure insert, update, and delete policies for publishing
-tables require an administrator role. S3 credentials are client-side credentials;
-for stronger protection than hiding their controls in the UI, proxy uploads
-through a trusted server or Supabase Edge Function rather than distributing
-credentials to a client app.
+The Android and iOS apps register the `mirza-school://reset-password` callback.
+This client route check is not a substitute for Supabase authorization: keep
+Row Level Security enabled and ensure insert, update, and delete policies for
+publishing tables require an administrator role. S3 credentials are client-side
+credentials; for stronger protection than hiding their controls in the UI,
+proxy uploads through a trusted server or Supabase Edge Function rather than
+distributing credentials to a client app.
 
 ## Supabase reset and setup
 

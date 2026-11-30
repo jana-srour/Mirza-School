@@ -98,7 +98,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
         ChangeNotifierProvider(create: (_) => AzkarProvider(), lazy: false),
         ChangeNotifierProvider(create: (_) => SettingsProvider()),
       ],
-      child: const AlAtheerApp(),
+      child: const MirzaSchoolApp(),
     );
   }
 }
@@ -168,14 +168,14 @@ class _StartupErrorScreen extends StatelessWidget {
   }
 }
 
-class AlAtheerApp extends StatefulWidget {
-  const AlAtheerApp({super.key});
+class MirzaSchoolApp extends StatefulWidget {
+  const MirzaSchoolApp({super.key});
 
   @override
-  State<AlAtheerApp> createState() => _AlAtheerAppState();
+  State<MirzaSchoolApp> createState() => _MirzaSchoolAppState();
 }
 
-class _AlAtheerAppState extends State<AlAtheerApp> {
+class _MirzaSchoolAppState extends State<MirzaSchoolApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
 
   @override

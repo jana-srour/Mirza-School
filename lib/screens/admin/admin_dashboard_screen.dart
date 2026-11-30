@@ -9,6 +9,7 @@ import '../../providers/settings_provider.dart';
 import '../../services/archive_upload_service.dart';
 import '../../widgets/archive_cover_editor.dart';
 import '../../widgets/cover_image.dart';
+import 'admin_batch_upload_widget.dart';
 import 'admin_upload_widget.dart';
 import 'admin_playlists_screen.dart';
 import 'admin_quotes_screen.dart';
@@ -429,7 +430,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                'مركز إدارة دار الأثير',
+                'المدرسة الميرزائية - لوحة الإدارة',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: isCompact ? 16 : 18),
@@ -480,7 +481,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 ),
                 PopupMenuItem(
                   value: _AdminDashboardAction.writer,
-                  child: Text('تعديل صفحة الكاتب'),
+                  child: Text('تعديل صفحة الشيخ'),
                 ),
                 PopupMenuItem(
                   value: _AdminDashboardAction.categories,
@@ -523,7 +524,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 Icons.person_outline_rounded,
                 color: Colors.white,
               ),
-              tooltip: 'تعديل صفحة الكاتب',
+              tooltip: 'تعديل صفحة الشيخ',
               onPressed: () => Navigator.pushNamed(context, '/writer'),
             ),
             IconButton(
@@ -621,6 +622,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   ],
                 ),
                 const SizedBox(height: 12),
+                AdminBatchUploadWidget(
+                  categories: _categories,
+                  subfoldersForCategory: resProv.subfoldersForCategory,
+                  onConfigureArchiveKeys: _showCredentialsDialog,
+                  onPublished: () {
+                    _fetchData();
+                  },
+                ),
+                const SizedBox(height: 16),
                 // Full Luxury Publishing Studio
                 AdminUploadWidget(
                   onPublished: () {

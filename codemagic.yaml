@@ -1,7 +1,7 @@
 
 workflows:
   ios-build:
-    name: Al Atheer iOS Build
+    name: Mirza School iOS Build
     max_build_duration: 120
     instance_type: mac_mini_m2
 

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:al_atheer/models/resource_model.dart';
-import 'package:al_atheer/services/archive_upload_service.dart';
+import 'package:mirza_school/models/resource_model.dart';
+import 'package:mirza_school/services/archive_upload_service.dart';
 
 void main() {
   test('resources without a category do not get a seeded category', () {

@@ -152,7 +152,7 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                           const SizedBox(height: 12),
                           const Text(
-                            'المكتبة الإسلامية الرقمية والوسائط المعرفية',
+                            'المدرسة الميرزائية للشيخ طالب الساعدي',
                             style: TextStyle(
                               color: Colors.white70,
                               fontSize: 13,

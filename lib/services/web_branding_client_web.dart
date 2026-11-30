@@ -1,7 +1,6 @@
 import 'dart:js_interop';
 
-@JS('AlAtheerBranding.apply')
-external void _apply(JSString appName, JSString logoUrl);
+@JS('MirzaSchoolBranding.apply')
+external void _apply(JSString appName);
 
-void apply(String appName, String? logoUrl) =>
-    _apply(appName.toJS, (logoUrl ?? '').toJS);
+void apply(String appName) => _apply(appName.toJS);

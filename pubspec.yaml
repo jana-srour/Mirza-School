@@ -1,5 +1,5 @@
-name: al_atheer
-description: "A production cross-platform app for an Islamic Publisher powered by Supabase & Internet Archive."
+name: mirza_school
+description: "A cross-platform digital library and media platform for Mirza School, powered by Supabase and Internet Archive."
 publish_to: 'none'
 version: 0.4.0
 
@@ -34,6 +34,22 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
   
 flutter:
   uses-material-design: true
+  assets:
+    - assets/icon.jpg
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon.jpg
+  remove_alpha_ios: true
+  adaptive_icon_background: "#0F172A"
+  adaptive_icon_foreground: assets/icon.jpg
+  web:
+    generate: true
+    image_path: assets/web_icon.png
+    background_color: "#0F172A"
+    theme_color: "#0F172A"

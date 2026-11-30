@@ -100,7 +100,7 @@ class _WriterBiographyScreenState extends State<WriterBiographyScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('عن الكاتب'),
+        title: const Text('عن الشيخ'),
         actions: [
           if (isAdmin)
             IconButton(
@@ -175,7 +175,7 @@ class _WriterBiographyScreenState extends State<WriterBiographyScreen> {
                             children: [
                               Text(
                                 _writerName.isEmpty
-                                    ? 'كاتب دار الأثير'
+                                    ? 'الشيخ الميرزا طالب السعيدي'
                                     : _writerName,
                                 textAlign: compact
                                     ? TextAlign.center
@@ -188,7 +188,7 @@ class _WriterBiographyScreenState extends State<WriterBiographyScreen> {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'عن الكاتب وأعماله',
+                                'عن الشيخ وأعماله',
                                 textAlign: compact
                                     ? TextAlign.center
                                     : TextAlign.start,
@@ -274,7 +274,7 @@ class _WriterBiographyScreenState extends State<WriterBiographyScreen> {
                       FilledButton.icon(
                         onPressed: _editBiography,
                         icon: const Icon(Icons.edit_outlined),
-                        label: const Text('تعديل صفحة الكاتب'),
+                        label: const Text('تعديل صفحة الشيخ'),
                       ),
                     ],
                   ],
@@ -343,7 +343,7 @@ class _WriterBiographyEditorState extends State<_WriterBiographyEditor> {
 
   Future<void> _save() async {
     if (_nameController.text.trim().isEmpty) {
-      setState(() => _error = 'أدخل اسم الكاتب.');
+      setState(() => _error = 'أدخل اسم الشيخ.');
       return;
     }
     if (_sectionControllers.any(
@@ -378,7 +378,7 @@ class _WriterBiographyEditorState extends State<_WriterBiographyEditor> {
       if (!mounted) return;
       setState(() {
         _isSaving = false;
-        _error = 'تعذر حفظ صفحة الكاتب: $error';
+        _error = 'تعذر حفظ صفحة الشيخ: $error';
       });
     }
   }
@@ -387,7 +387,7 @@ class _WriterBiographyEditorState extends State<_WriterBiographyEditor> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_isSaving,
     child: AlertDialog(
-      title: const Text('تعديل صفحة الكاتب'),
+      title: const Text('تعديل صفحة الشيخ'),
       content: SizedBox(
         width: 560,
         child: SingleChildScrollView(
@@ -397,7 +397,7 @@ class _WriterBiographyEditorState extends State<_WriterBiographyEditor> {
               TextField(
                 controller: _nameController,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(labelText: 'اسم الكاتب'),
+                decoration: const InputDecoration(labelText: 'اسم الشيخ'),
               ),
               const SizedBox(height: 12),
               for (
@@ -523,7 +523,7 @@ class _BiographyError extends StatelessWidget {
         children: [
           const Icon(Icons.cloud_off_outlined, size: 44),
           const SizedBox(height: 10),
-          const Text('تعذر تحميل صفحة الكاتب'),
+          const Text('تعذر تحميل صفحة الشيخ'),
           const SizedBox(height: 6),
           Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 12),

@@ -800,8 +800,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 4),
                 Text(
                   isAr
-                      ? 'المكتبة الإسلامية والوسائط الرقمية • مدعوم بأرشيف الإنترنت و Supabase'
-                      : 'Islamic Digital Library & Media • Powered by Archive.org & Supabase',
+                      ? 'المدرسة الميرزائية الاسلامية • مدعوم بأرشيف الإنترنت'
+                      : 'Islamic School • Powered by Archive.org',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,

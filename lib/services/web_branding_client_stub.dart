@@ -1,1 +1,1 @@
-void apply(String appName, String? logoUrl) {}
+void apply(String appName) {}

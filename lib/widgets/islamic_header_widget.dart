@@ -224,7 +224,7 @@ class IslamicHeaderWidget extends StatelessWidget {
                             color: Colors.white,
                             size: 20,
                           ),
-                          tooltip: 'عن الكاتب',
+                          tooltip: 'عن الشيخ',
                           onPressed: onOpenBiography,
                         ),
 

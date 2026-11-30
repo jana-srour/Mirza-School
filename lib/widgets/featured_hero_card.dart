@@ -181,7 +181,7 @@ class FeaturedHeroCard extends StatelessWidget {
                           Text(
                             resource.description ??
                                 resource.textContent ??
-                                'منتقى من كنوز دار الأثير للنشر والعلوم الإسلامية.',
+                                'منتقى من كنوز المدرسة الميرزائية للعلوم الإسلامية للشيخ الميرزا طالب السعيدي.',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(

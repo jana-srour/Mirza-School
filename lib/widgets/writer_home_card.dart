@@ -113,7 +113,7 @@ class _WriterHomeCardState extends State<WriterHomeCard> {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'عن الكاتب وأعماله',
+                              'عن الشيخ وأعماله',
                               style: Theme.of(context).textTheme.titleSmall
                                   ?.copyWith(
                                     color: const Color(0xFFFBBF24),
@@ -124,7 +124,7 @@ class _WriterHomeCardState extends State<WriterHomeCard> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          name?.isNotEmpty == true ? name! : 'كاتب دار الأثير',
+                          name?.isNotEmpty == true ? name! : 'الشيخ الميرزا',
                           textAlign: isNarrow
                               ? TextAlign.center
                               : TextAlign.start,
@@ -137,7 +137,7 @@ class _WriterHomeCardState extends State<WriterHomeCard> {
                         const SizedBox(height: 6),
                         Text(
                           snapshot.hasError
-                              ? 'تعذر تحميل نبذة الكاتب.'
+                              ? 'تعذر تحميل نبذة الشيخ.'
                               : excerpt,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
@@ -197,7 +197,7 @@ class _WriterHomeCardState extends State<WriterHomeCard> {
   );
 
   String _excerpt(Map<String, dynamic>? writer) {
-    if (writer == null) return 'تعرّف على الكاتب وسيرته وأعماله.';
+    if (writer == null) return 'تعرّف على الشيخ وسيرته وأعماله.';
 
     final rawSections = writer['sections'];
     if (rawSections is List) {
@@ -208,9 +208,7 @@ class _WriterHomeCardState extends State<WriterHomeCard> {
     }
 
     final biography = writer['biography']?.toString().trim() ?? '';
-    return biography.isNotEmpty
-        ? biography
-        : 'تعرّف على الكاتب وسيرته وأعماله.';
+    return biography.isNotEmpty ? biography : 'تعرّف على الشيخ وسيرته وأعماله.';
   }
 
   Widget _readMore(BuildContext context) => Row(

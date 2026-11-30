@@ -11,7 +11,7 @@ self.addEventListener('push', (event) => {
     body: payload.body || '',
     icon: new URL('../icons/Icon-192.png', self.registration.scope).href,
     badge: new URL('../icons/Icon-192.png', self.registration.scope).href,
-    tag: payload.tag || 'al-atheer-azkar',
+    tag: payload.tag || 'mirza-school-azkar',
     silent: payload.soundEnabled === false,
     data: { url: payload.url || '/' },
   };

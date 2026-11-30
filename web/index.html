@@ -18,24 +18,24 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Al-Atheer Islamic Library & Digital Media">
+  <meta name="description" content="Mirza School Islamic Library & Digital Media">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Al-Atheer">
+  <meta name="apple-mobile-web-app-title" content="Mirza School">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>Al-Atheer</title>
+  <title>Mirza School</title>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
   <script>
-    window.AlAtheerBranding = {
-      apply(appName, logoUrl) {
+    window.MirzaSchoolBranding = {
+      apply(appName) {
         document.title = appName;
         const appleTitle = document.querySelector(
           'meta[name="apple-mobile-web-app-title"]',
@@ -43,13 +43,6 @@
         if (appleTitle) appleTitle.content = appName;
         const description = document.querySelector('meta[name="description"]');
         if (description) description.content = appName;
-
-        if (logoUrl) {
-          const icon = document.querySelector('link[rel="icon"]');
-          const appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
-          if (icon) icon.href = logoUrl;
-          if (appleIcon) appleIcon.href = logoUrl;
-        }
 
         const manifestLink = document.querySelector('link[rel="manifest"]');
         if (!manifestLink) return;
@@ -64,20 +57,30 @@
           description: appName,
           orientation: 'portrait-primary',
           prefer_related_applications: false,
-          icons: logoUrl
-            ? [{ src: logoUrl, purpose: 'any' }]
-            : [
-                { src: 'icons/Icon-192.png', sizes: '192x192', type: 'image/png' },
-                { src: 'icons/Icon-512.png', sizes: '512x512', type: 'image/png' },
-              ],
+          icons: [
+            { src: 'icons/Icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icons/Icon-512.png', sizes: '512x512', type: 'image/png' },
+            {
+              src: 'icons/Icon-maskable-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+            {
+              src: 'icons/Icon-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
         };
-        const previousManifestUrl = window.__AlAtheerManifestUrl;
-        window.__AlAtheerManifestUrl = URL.createObjectURL(
+        const previousManifestUrl = window.__MirzaSchoolManifestUrl;
+        window.__MirzaSchoolManifestUrl = URL.createObjectURL(
           new Blob([JSON.stringify(manifest)], {
             type: 'application/manifest+json',
           }),
         );
-        manifestLink.href = window.__AlAtheerManifestUrl;
+        manifestLink.href = window.__MirzaSchoolManifestUrl;
         if (previousManifestUrl) {
           window.setTimeout(() => URL.revokeObjectURL(previousManifestUrl), 60000);
         }
@@ -85,7 +88,7 @@
     };
   </script>
   <script>
-    window.AlAtheerPush = {
+    window.MirzaSchoolPush = {
       async subscribe(applicationServerKey) {
         if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
           throw new Error('This browser does not support web push notifications.');

@@ -16,8 +16,8 @@ class SettingsProvider extends ChangeNotifier {
 
   ThemeMode _themeMode = ThemeMode.light;
   Locale _locale = const Locale('ar'); // Default to Arabic
-  String _appNameAr = 'الأثير للنشر والتوزيع';
-  String _appNameEn = 'Al-Atheer Islamic Library & Digital Media';
+  String _appNameAr = 'المدرسة الميرزائية';
+  String _appNameEn = 'Mirza School';
   String? _appLogoUrl;
   String? _appBrandingError;
   double _textScale = 1.0;
@@ -111,11 +111,11 @@ class SettingsProvider extends ChangeNotifier {
       if (row != null) {
         _appNameAr = _validatedBrandName(
           row['app_name_ar']?.toString(),
-          'الأثير للنشر والتوزيع',
+          'المدرسة الميرزائية',
         );
         _appNameEn = _validatedBrandName(
           row['app_name_en']?.toString(),
-          'Al-Atheer Islamic Library & Digital Media',
+          'Mirza School',
         );
         _appLogoUrl = row['logo_url']?.toString();
       }
@@ -195,7 +195,7 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   void _applyWebBranding() {
-    WebBrandingClient.apply(appName, _appLogoUrl);
+    WebBrandingClient.apply(appName);
   }
 
   String _favoriteStorageKey(String? userId) => userId == null

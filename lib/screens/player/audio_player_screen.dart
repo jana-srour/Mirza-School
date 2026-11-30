@@ -334,7 +334,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen>
               ),
               const SizedBox(height: 6),
               Text(
-                'دار الأثير للنشر • مسموع عالي الجودة',
+                'المدرسة الميرزائية • دروس عالي الجودة',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.7),
                   fontSize: 12,

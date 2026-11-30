@@ -154,7 +154,7 @@ class ResourceDetailSheet extends StatelessWidget {
 
             // Publication Date & Source
             Text(
-              'تاريخ الإضافة: ${resource.formattedDate} • دار الأثير للنشر',
+              'تاريخ الإضافة: ${resource.formattedDate} • المدرسة الميرزائية',
               style: const TextStyle(fontSize: 12, color: Colors.grey),
             ),
             const SizedBox(height: 16),

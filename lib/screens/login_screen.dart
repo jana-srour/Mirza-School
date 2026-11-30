@@ -71,9 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     if (_isSignUp && !auth.isAuthenticated) {
-      _showMessage(
-        AppStrings.of(context).text('check_email'),
-      );
+      _showMessage(AppStrings.of(context).text('check_email'));
       setState(() => _isSignUp = false);
       return;
     }
@@ -125,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 emailToSend,
                 redirectTo: kIsWeb
                     ? Uri.base.origin
-                    : 'al-atheer://reset-password',
+                    : 'mirza-school://reset-password',
               );
 
               if (!dialogContext.mounted) return;
@@ -133,8 +131,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
               if (!mounted) return;
               _showMessage(
-                error ??
-                    strings.text('reset_sent'),
+                error ?? strings.text('reset_sent'),
                 isError: error != null,
               );
             },

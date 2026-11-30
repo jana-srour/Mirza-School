@@ -3,10 +3,10 @@ import 'dart:js_interop';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-@JS('AlAtheerPush.subscribe')
+@JS('MirzaSchoolPush.subscribe')
 external JSPromise<JSString> _subscribe(JSString applicationServerKey);
 
-@JS('AlAtheerPush.current')
+@JS('MirzaSchoolPush.current')
 external JSPromise<JSString> _current();
 
 const _applicationServerKey = String.fromEnvironment(

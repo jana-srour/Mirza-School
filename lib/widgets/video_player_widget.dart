@@ -265,7 +265,7 @@ class VideoPlayerWidget extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           resource.description ??
-                              'درس مرئي عالي الجودة من إصدارات دار الأثير',
+                              'درس مرئي عالي الجودة من إصدارات المدرسة الميرزائية',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

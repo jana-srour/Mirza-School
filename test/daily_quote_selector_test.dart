@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:al_atheer/utils/daily_quote_selector.dart';
+import 'package:mirza_school/utils/daily_quote_selector.dart';
 
 void main() {
   const quotes = [

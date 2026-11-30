@@ -1,4 +1,4 @@
-import 'package:al_atheer/widgets/editorial_photo.dart';
+import 'package:mirza_school/widgets/editorial_photo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

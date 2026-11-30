@@ -43,7 +43,7 @@ class _ArchiveCoverEditorState extends State<ArchiveCoverEditor> {
       final upload = await ArchiveUploadService.uploadFile(
         file: result.files.single,
         title: widget.uploadTitle.trim().isEmpty
-            ? 'Al-Atheer cover image'
+            ? 'Mirza School cover image'
             : '${widget.uploadTitle.trim()} cover',
         category: 'Covers',
       );

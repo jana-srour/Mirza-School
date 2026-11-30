@@ -3,6 +3,5 @@ import 'web_branding_client_stub.dart'
     as platform;
 
 class WebBrandingClient {
-  static void apply(String appName, String? logoUrl) =>
-      platform.apply(appName, logoUrl);
+  static void apply(String appName) => platform.apply(appName);
 }

@@ -1,4 +1,4 @@
-import 'package:al_atheer/models/azkar_model.dart';
+import 'package:mirza_school/models/azkar_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
