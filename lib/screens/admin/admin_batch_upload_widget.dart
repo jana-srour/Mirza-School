@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../localization/app_strings.dart';
 import '../../services/archive_upload_service.dart';
+import '../../services/batch_upload_draft_store.dart';
 
 class AdminBatchUploadWidget extends StatefulWidget {
   final List<String> categories;
@@ -47,6 +50,92 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
   String? _selectedSubfolder;
   bool _isUploading = false;
   bool _isWaitingBetweenUploads = false;
+  bool _isRestoringDraft = true;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreDraft());
+  }
+
+  Future<void> _restoreDraft() async {
+    try {
+      final draft = await BatchUploadDraftStore.load();
+      if (!mounted) return;
+      setState(() {
+        _selectedCategory = draft.category;
+        _selectedSubfolder = draft.subfolder;
+        _files.addAll(
+          draft.files.map(
+            (saved) => _BatchUploadItem(
+              id: saved.id,
+              file: saved.file,
+              status: _statusFromName(saved.status),
+              error: saved.error == 'batch_draft_file_missing'
+                  ? AppStrings.of(context).text('batch_draft_file_missing')
+                  : saved.error,
+            ),
+          ),
+        );
+      });
+    } catch (error) {
+      debugPrint('Could not restore batch upload draft: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppStrings.of(context).text('batch_draft_restore_error'),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isRestoringDraft = false);
+    }
+  }
+
+  Future<bool> _persistDraft() async {
+    try {
+      await BatchUploadDraftStore.save(
+        BatchUploadDraft(
+          category: _selectedCategory,
+          subfolder: _selectedSubfolder,
+          files: _files
+              .map(
+                (item) => BatchUploadDraftFile(
+                  id: item.id,
+                  file: item.file,
+                  status: item.status.name,
+                  error: item.error,
+                ),
+              )
+              .toList(),
+        ),
+      );
+      return true;
+    } catch (error) {
+      debugPrint('Could not save batch upload draft: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppStrings.of(context)
+                  .text('batch_draft_save_error')
+                  .replaceAll('{error}', error.toString()),
+            ),
+          ),
+        );
+      }
+      return false;
+    }
+  }
+
+  _BatchUploadStatus _statusFromName(String name) => switch (name) {
+    'uploading' => _BatchUploadStatus.ready,
+    'published' => _BatchUploadStatus.published,
+    'failed' => _BatchUploadStatus.failed,
+    _ => _BatchUploadStatus.ready,
+  };
 
   Future<void> _pickFiles() async {
     try {
@@ -57,9 +146,16 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
         withData: true,
       );
       if (result == null || result.files.isEmpty || !mounted) return;
+      final storedFiles = <_BatchUploadItem>[];
+      for (final file in result.files) {
+        final saved = await BatchUploadDraftStore.storeFile(file);
+        storedFiles.add(_BatchUploadItem(id: saved.id, file: saved.file));
+      }
+      if (!mounted) return;
       setState(() {
-        _files.addAll(result.files.map(_BatchUploadItem.new));
+        _files.addAll(storedFiles);
       });
+      await _persistDraft();
     } catch (error) {
       debugPrint('Batch file selection failed: $error');
       if (mounted) {
@@ -123,6 +219,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
         ? _selectedSubfolder
         : null;
     setState(() => _isUploading = true);
+    await _persistDraft();
     var succeeded = 0;
     try {
       for (var index = 0; index < pendingFiles.length; index++) {
@@ -133,6 +230,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
           item.progress = 0;
           item.error = null;
         });
+        await _persistDraft();
 
         try {
           final file = item.file;
@@ -152,6 +250,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
                     .replaceAll('{attempt}', '$attempt')
                     .replaceAll('{seconds}', '${delay.inSeconds}');
               });
+              unawaited(_persistDraft().then<void>((_) {}));
             },
             onProgress: (progress, _, _) {
               if (!mounted) return;
@@ -181,6 +280,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
             item.error = null;
           });
           succeeded++;
+          await _persistDraft();
         } catch (error) {
           debugPrint('Batch upload failed for ${item.file.name}: $error');
           if (!mounted) return;
@@ -190,6 +290,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
                 .text('batch_file_error')
                 .replaceAll('{error}', error.toString());
           });
+          await _persistDraft();
         }
 
         if (index < pendingFiles.length - 1) {
@@ -229,6 +330,24 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
     );
   }
 
+  Future<void> _removeFile(int index) async {
+    final item = _files[index];
+    setState(() => _files.removeAt(index));
+    if (!await _persistDraft()) return;
+    try {
+      await BatchUploadDraftStore.removeFile(
+        BatchUploadDraftFile(
+          id: item.id,
+          file: item.file,
+          status: item.status.name,
+          error: item.error,
+        ),
+      );
+    } catch (error) {
+      debugPrint('Could not remove saved batch file: $error');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     const accent = Color(0xFFF59E0B);
@@ -260,12 +379,15 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
       items: widget.categories
           .map((value) => DropdownMenuItem(value: value, child: Text(value)))
           .toList(),
-      onChanged: _isUploading
+      onChanged: _isUploading || _isRestoringDraft
           ? null
-          : (value) => setState(() {
-              _selectedCategory = value;
-              _selectedSubfolder = null;
-            }),
+          : (value) {
+              setState(() {
+                _selectedCategory = value;
+                _selectedSubfolder = null;
+              });
+              unawaited(_persistDraft().then<void>((_) {}));
+            },
     );
     final subfolderField = subfolders.isEmpty
         ? null
@@ -284,9 +406,12 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
                 (value) => DropdownMenuItem(value: value, child: Text(value)),
               ),
             ],
-            onChanged: _isUploading
+            onChanged: _isUploading || _isRestoringDraft
                 ? null
-                : (value) => setState(() => _selectedSubfolder = value),
+                : (value) {
+                    setState(() => _selectedSubfolder = value);
+                    unawaited(_persistDraft().then<void>((_) {}));
+                  },
           );
     final metadataFields = subfolderField == null
         ? categoryField
@@ -371,7 +496,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
                 foregroundColor: accent,
                 side: BorderSide(color: accent.withValues(alpha: 0.7)),
               ),
-              onPressed: _isUploading ? null : _pickFiles,
+              onPressed: _isUploading || _isRestoringDraft ? null : _pickFiles,
               icon: const Icon(Icons.attach_file),
               label: Text(strings.text('batch_choose_files')),
             ),
@@ -407,9 +532,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
                         ),
                   trailing: IconButton(
                     tooltip: strings.text('batch_remove_file'),
-                    onPressed: _isUploading
-                        ? null
-                        : () => setState(() => _files.removeAt(index)),
+                    onPressed: _isUploading ? null : () => _removeFile(index),
                     icon: const Icon(Icons.close),
                   ),
                   visualDensity: VisualDensity.compact,
@@ -457,7 +580,8 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
                     foregroundColor: accent,
                     side: const BorderSide(color: accent),
                   ),
-                  onPressed: _isUploading || !hasPendingFiles
+                  onPressed:
+                      _isUploading || _isRestoringDraft || !hasPendingFiles
                       ? null
                       : _uploadBatch,
                   icon: _isUploading
@@ -512,10 +636,16 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
 enum _BatchUploadStatus { ready, uploading, published, failed }
 
 class _BatchUploadItem {
+  final String id;
   final PlatformFile file;
-  _BatchUploadStatus status = _BatchUploadStatus.ready;
+  _BatchUploadStatus status;
   String? error;
   double progress = 0;
 
-  _BatchUploadItem(this.file);
+  _BatchUploadItem({
+    required this.id,
+    required this.file,
+    this.status = _BatchUploadStatus.ready,
+    this.error,
+  });
 }

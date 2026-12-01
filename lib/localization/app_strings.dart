@@ -135,6 +135,11 @@ class AppStrings {
       'batch_retry_wait':
           'مشكلة مؤقتة في Archive.org. إعادة المحاولة {attempt} بعد {seconds} ثانية…',
       'batch_upload_pause': 'انتظار دقيقتين ونصف قبل رفع الملف التالي…',
+      'batch_draft_restore_error':
+          'تعذر استعادة قائمة الرفع المحفوظة. قد تكون بعض الملفات المحفوظة غير متاحة.',
+      'batch_draft_save_error': 'تعذر حفظ قائمة الرفع: {error}',
+      'batch_draft_file_missing':
+          'الملف المحفوظ غير متاح. احذفه واختر الملف من جديد.',
       'batch_upload_success': 'تم نشر {success} مادة مستقلة بنجاح.',
       'batch_upload_partial':
           'تم نشر {success} مادة، وتعذر رفع {failed} ملف. يمكنك إعادة المحاولة.',
@@ -261,6 +266,11 @@ class AppStrings {
       'batch_retry_wait':
           'Temporary Archive.org issue. Retry {attempt} in {seconds} seconds…',
       'batch_upload_pause': 'Waiting 2.5 minutes before the next file…',
+      'batch_draft_restore_error':
+          'Could not restore the saved upload queue. Some saved files may be unavailable.',
+      'batch_draft_save_error': 'Could not save the upload queue: {error}',
+      'batch_draft_file_missing':
+          'Saved file is unavailable. Remove it and select the file again.',
       'batch_upload_success': 'Published {success} separate resources.',
       'batch_upload_partial':
           'Published {success}; {failed} failed. You can retry the failed files.',
