@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
@@ -25,6 +26,10 @@ class ArchiveUploadResult {
 class ArchiveUploadService {
   static const String _keyAccessKey = 'archive_s3_access_key';
   static const String _keySecretKey = 'archive_s3_secret_key';
+  static const int _maxUploadAttempts = 8;
+  static const Duration _maxRetryWait = Duration(minutes: 30);
+  static const Duration _maxRetryDelay = Duration(minutes: 5);
+  static final Random _random = Random();
 
   static String _userPreferenceKey(String key, String userId) =>
       '${key}_$userId';
@@ -254,6 +259,9 @@ class ArchiveUploadService {
     String? accessKey,
     String? secretKey,
     void Function(double progress, int bytesSent, int totalBytes)? onProgress,
+    void Function(int attempt, Duration delay)? onRetry,
+    http.Client? httpClient,
+    Future<void> Function(Duration delay)? wait,
   }) async {
     try {
       // 1. Resolve Credentials
@@ -317,76 +325,108 @@ class ArchiveUploadService {
           ? Uri.encodeComponent(category)
           : 'Islamic';
 
-      // 4. Build PUT Request
-      final client = http.Client();
-      final request = http.StreamedRequest('PUT', uploadUri)
-        ..headers['authorization'] = 'LOW $aKey:$sKey'
-        ..headers['x-archive-auto-make-bucket'] = '1'
-        ..headers['x-archive-meta-title'] = encodedTitle
-        ..headers['x-archive-meta-mediatype'] = mediaInfo['mediatype']!
-        ..headers['x-archive-meta-collection'] = 'opensource_media'
-        ..headers['x-archive-meta-creator'] = 'Mirza School Publisher'
-        ..headers['x-archive-meta-subject'] = encodedCategory
-        ..headers['Content-Type'] = mediaInfo['mime']!
-        ..contentLength = totalBytes;
+      final client = httpClient ?? http.Client();
+      var waited = Duration.zero;
+      try {
+        for (var attempt = 1; attempt <= _maxUploadAttempts; attempt++) {
+          try {
+            final request = http.StreamedRequest('PUT', uploadUri)
+              ..headers['authorization'] = 'LOW $aKey:$sKey'
+              ..headers['x-archive-auto-make-bucket'] = '1'
+              ..headers['x-archive-meta-title'] = encodedTitle
+              ..headers['x-archive-meta-mediatype'] = mediaInfo['mediatype']!
+              ..headers['x-archive-meta-collection'] = 'opensource_media'
+              ..headers['x-archive-meta-creator'] = 'Mirza School Publisher'
+              ..headers['x-archive-meta-subject'] = encodedCategory
+              ..headers['Content-Type'] = mediaInfo['mime']!
+              ..contentLength = totalBytes;
 
-      if (encodedDesc.isNotEmpty) {
-        request.headers['x-archive-meta-description'] = encodedDesc;
-      }
+            if (encodedDesc.isNotEmpty) {
+              request.headers['x-archive-meta-description'] = encodedDesc;
+            }
 
-      // 5. Stream with Progress Tracking
-      final responseFuture = client.send(request);
+            final responseFuture = client.send(request);
+            const chunkSize = 64 * 1024;
+            var bytesSent = 0;
 
-      const chunkSize = 64 * 1024; // 64 KB chunks
-      int bytesSent = 0;
+            for (var i = 0; i < totalBytes; i += chunkSize) {
+              final end = (i + chunkSize < totalBytes)
+                  ? i + chunkSize
+                  : totalBytes;
+              final chunk = fileBytes.sublist(i, end);
+              request.sink.add(chunk);
+              bytesSent += chunk.length;
 
-      for (int i = 0; i < totalBytes; i += chunkSize) {
-        final end = (i + chunkSize < totalBytes) ? i + chunkSize : totalBytes;
-        final chunk = fileBytes.sublist(i, end);
-        request.sink.add(chunk);
-        bytesSent += chunk.length;
+              if (onProgress != null) {
+                final progress = totalBytes > 0 ? bytesSent / totalBytes : 0.0;
+                onProgress(progress.clamp(0.0, 1.0), bytesSent, totalBytes);
+              }
+              await Future.delayed(Duration.zero);
+            }
 
-        if (onProgress != null) {
-          final progress = totalBytes > 0 ? bytesSent / totalBytes : 0.0;
-          onProgress(progress.clamp(0.0, 1.0), bytesSent, totalBytes);
+            await request.sink.close();
+            final response = await responseFuture;
+            final responseBody = await response.stream.bytesToString();
+
+            if (response.statusCode == 200 || response.statusCode == 201) {
+              final directUrl =
+                  'https://archive.org/download/$identifier/$cleanFileName';
+              final detailsUrl = 'https://archive.org/details/$identifier';
+
+              return ArchiveUploadResult(
+                isSuccess: true,
+                directUrl: directUrl,
+                detailsUrl: detailsUrl,
+                identifier: identifier,
+              );
+            }
+
+            final errorMessage = _uploadErrorMessage(
+              response.statusCode,
+              responseBody,
+            );
+            if (!_isRetryableStatus(response.statusCode) ||
+                attempt == _maxUploadAttempts) {
+              debugPrint(
+                'Archive.org Upload Error: ${response.statusCode} - $responseBody',
+              );
+              return ArchiveUploadResult(
+                isSuccess: false,
+                errorMessage: errorMessage,
+              );
+            }
+
+            final delay = _retryDelay(attempt, response.headers['retry-after']);
+            if (waited + delay > _maxRetryWait) {
+              return ArchiveUploadResult(
+                isSuccess: false,
+                errorMessage: errorMessage,
+              );
+            }
+            onRetry?.call(attempt + 1, delay);
+            await (wait ?? Future<void>.delayed)(delay);
+            waited += delay;
+          } catch (error) {
+            if (!_isRetryableException(error) ||
+                attempt == _maxUploadAttempts) {
+              rethrow;
+            }
+
+            final delay = _retryDelay(attempt, null);
+            if (waited + delay > _maxRetryWait) rethrow;
+            onRetry?.call(attempt + 1, delay);
+            await (wait ?? Future<void>.delayed)(delay);
+            waited += delay;
+          }
         }
-        // Yield to event loop to allow UI updates
-        await Future.delayed(Duration.zero);
+      } finally {
+        if (httpClient == null) client.close();
       }
 
-      await request.sink.close();
-
-      // 6. Handle Response
-      final response = await responseFuture;
-      final responseBody = await response.stream.bytesToString();
-      client.close();
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final directUrl =
-            'https://archive.org/download/$identifier/$cleanFileName';
-        final detailsUrl = 'https://archive.org/details/$identifier';
-
-        return ArchiveUploadResult(
-          isSuccess: true,
-          directUrl: directUrl,
-          detailsUrl: detailsUrl,
-          identifier: identifier,
-        );
-      } else {
-        debugPrint(
-          'Archive.org Upload Error: ${response.statusCode} - $responseBody',
-        );
-        String err = 'Upload failed with HTTP ${response.statusCode}';
-        if (responseBody.contains('AccessDenied') ||
-            responseBody.contains('InvalidAccessKeyId')) {
-          err =
-              'Authentication failed. Please verify your Archive.org S3 Access Key & Secret Key.';
-        } else if (responseBody.isNotEmpty && responseBody.length < 200) {
-          err = responseBody;
-        }
-
-        return ArchiveUploadResult(isSuccess: false, errorMessage: err);
-      }
+      return ArchiveUploadResult(
+        isSuccess: false,
+        errorMessage: 'Upload failed after $_maxUploadAttempts attempts.',
+      );
     } catch (e) {
       debugPrint('Archive.org Upload Exception: $e');
       return ArchiveUploadResult(
@@ -394,5 +434,55 @@ class ArchiveUploadService {
         errorMessage: 'An unexpected error occurred during upload: $e',
       );
     }
+  }
+
+  static bool _isRetryableStatus(int statusCode) =>
+      statusCode == 408 ||
+      statusCode == 429 ||
+      statusCode == 500 ||
+      statusCode == 502 ||
+      statusCode == 503 ||
+      statusCode == 504;
+
+  static bool _isRetryableException(Object error) =>
+      error is IOException ||
+      error is TimeoutException ||
+      error is http.ClientException;
+
+  static Duration _retryDelay(int attempt, String? retryAfter) {
+    if (retryAfter != null) {
+      final seconds = int.tryParse(retryAfter);
+      if (seconds != null && seconds > 0) {
+        return Duration(seconds: seconds);
+      }
+      try {
+        final retryAt = HttpDate.parse(retryAfter);
+        final delay = retryAt.difference(DateTime.now());
+        if (delay > Duration.zero) return delay;
+      } on FormatException {
+        // Fall back to exponential backoff for an invalid Retry-After value.
+      }
+    }
+
+    final exponent = min(attempt - 1, 4);
+    final maximumMs = min(
+      _maxRetryDelay.inMilliseconds,
+      30000 * (1 << exponent),
+    ).toInt();
+    final minimumMs = maximumMs ~/ 2;
+    return Duration(
+      milliseconds: minimumMs + _random.nextInt(maximumMs - minimumMs + 1),
+    );
+  }
+
+  static String _uploadErrorMessage(int statusCode, String responseBody) {
+    if (responseBody.contains('AccessDenied') ||
+        responseBody.contains('InvalidAccessKeyId')) {
+      return 'Authentication failed. Please verify your Archive.org S3 Access Key & Secret Key.';
+    }
+    if (responseBody.isNotEmpty && responseBody.length < 200) {
+      return responseBody;
+    }
+    return 'Upload failed with HTTP $statusCode';
   }
 }

@@ -132,6 +132,8 @@ class AppStrings {
       'batch_keys_required':
           'يرجى إعداد مفاتيح أرشيف الإنترنت أولاً، ثم إعادة الرفع.',
       'batch_file_error': 'تعذر رفع الملف: {error}',
+      'batch_retry_wait':
+          'مشكلة مؤقتة في Archive.org. إعادة المحاولة {attempt} بعد {seconds} ثانية…',
       'batch_upload_success': 'تم نشر {success} مادة مستقلة بنجاح.',
       'batch_upload_partial':
           'تم نشر {success} مادة، وتعذر رفع {failed} ملف. يمكنك إعادة المحاولة.',
@@ -255,6 +257,8 @@ class AppStrings {
       'batch_keys_required':
           'Set up Archive.org keys first, then try uploading again.',
       'batch_file_error': 'Could not upload file: {error}',
+      'batch_retry_wait':
+          'Temporary Archive.org issue. Retry {attempt} in {seconds} seconds…',
       'batch_upload_success': 'Published {success} separate resources.',
       'batch_upload_partial':
           'Published {success}; {failed} failed. You can retry the failed files.',
@@ -377,6 +381,8 @@ class AppStrings {
       'batch_keys_required':
           'ابتدا کلیدهای Archive.org را تنظیم کنید و دوباره بارگذاری را انجام دهید.',
       'batch_file_error': 'بارگذاری فایل ناموفق بود: {error}',
+      'batch_retry_wait':
+          'مشکل موقت در Archive.org. تلاش {attempt} پس از {seconds} ثانیه…',
       'batch_upload_success': '{success} منبع جداگانه منتشر شد.',
       'batch_upload_partial':
           '{success} منبع منتشر شد؛ بارگذاری {failed} فایل ناموفق بود. می‌توانید دوباره تلاش کنید.',
@@ -500,6 +506,8 @@ class AppStrings {
       'batch_keys_required':
           'پہلے Archive.org کیز ترتیب دیں، پھر دوبارہ اپ لوڈ کریں۔',
       'batch_file_error': 'فائل اپ لوڈ نہیں ہو سکی: {error}',
+      'batch_retry_wait':
+          'Archive.org میں عارضی مسئلہ۔ {seconds} سیکنڈ بعد دوبارہ کوشش {attempt}…',
       'batch_upload_success': '{success} الگ مواد شائع ہوگیا۔',
       'batch_upload_partial':
           '{success} مواد شائع ہوگیا؛ {failed} فائلیں ناکام ہوئیں۔ ناکام فائلیں دوبارہ اپ لوڈ کی جا سکتی ہیں۔',
@@ -623,6 +631,8 @@ class AppStrings {
       'batch_keys_required':
           'Önce Archive.org anahtarlarını ayarlayın, ardından yeniden yükleyin.',
       'batch_file_error': 'Dosya yüklenemedi: {error}',
+      'batch_retry_wait':
+          'Archive.org geçici olarak kullanılamıyor. {seconds} saniye sonra {attempt}. deneme…',
       'batch_upload_success': '{success} ayrı kaynak yayımlandı.',
       'batch_upload_partial':
           '{success} kaynak yayımlandı; {failed} dosya yüklenemedi. Başarısız dosyaları yeniden deneyebilirsiniz.',
@@ -747,6 +757,8 @@ class AppStrings {
       'batch_keys_required':
           'Atur kunci Archive.org terlebih dahulu, lalu coba unggah kembali.',
       'batch_file_error': 'File tidak dapat diunggah: {error}',
+      'batch_retry_wait':
+          'Gangguan sementara Archive.org. Mencoba lagi ke-{attempt} dalam {seconds} detik…',
       'batch_upload_success': '{success} sumber terpisah berhasil diterbitkan.',
       'batch_upload_partial':
           '{success} sumber diterbitkan; {failed} file gagal. Anda dapat mencoba ulang file yang gagal.',
@@ -874,6 +886,8 @@ class AppStrings {
       'batch_keys_required':
           'Configurez d’abord les clés Archive.org, puis relancez le téléversement.',
       'batch_file_error': 'Impossible de téléverser le fichier : {error}',
+      'batch_retry_wait':
+          'Problème temporaire avec Archive.org. Nouvelle tentative {attempt} dans {seconds} secondes…',
       'batch_upload_success': '{success} ressources distinctes publiées.',
       'batch_upload_partial':
           '{success} ressources publiées ; échec pour {failed} fichiers. Vous pouvez réessayer les fichiers en échec.',
@@ -999,6 +1013,8 @@ class AppStrings {
       'batch_keys_required':
           'Configura primero las claves de Archive.org y vuelve a intentarlo.',
       'batch_file_error': 'No se pudo cargar el archivo: {error}',
+      'batch_retry_wait':
+          'Problema temporal de Archive.org. Reintento {attempt} en {seconds} segundos…',
       'batch_upload_success':
           'Se publicaron {success} recursos independientes.',
       'batch_upload_partial':
@@ -1120,6 +1136,8 @@ class AppStrings {
       'batch_keys_required':
           'প্রথমে Archive.org কী সেট করুন, তারপর আবার আপলোড করুন।',
       'batch_file_error': 'ফাইল আপলোড করা যায়নি: {error}',
+      'batch_retry_wait':
+          'Archive.org-এ সাময়িক সমস্যা। {seconds} সেকেন্ড পর {attempt}তম চেষ্টা…',
       'batch_upload_success': '{success}টি আলাদা উপকরণ প্রকাশিত হয়েছে।',
       'batch_upload_partial':
           '{success}টি উপকরণ প্রকাশিত হয়েছে; {failed}টি ফাইল ব্যর্থ হয়েছে। ব্যর্থ ফাইলগুলো আবার চেষ্টা করতে পারেন।',

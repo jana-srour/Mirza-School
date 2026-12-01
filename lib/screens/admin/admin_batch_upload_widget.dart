@@ -140,6 +140,15 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
             file: file,
             title: file.name,
             category: category,
+            onRetry: (attempt, delay) {
+              if (!mounted) return;
+              setState(() {
+                item.error = strings
+                    .text('batch_retry_wait')
+                    .replaceAll('{attempt}', '$attempt')
+                    .replaceAll('{seconds}', '${delay.inSeconds}');
+              });
+            },
             onProgress: (progress, _, _) {
               if (!mounted) return;
               setState(() => item.progress = progress);
@@ -165,6 +174,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
           setState(() {
             item.status = _BatchUploadStatus.published;
             item.progress = 1;
+            item.error = null;
           });
           succeeded++;
         } catch (error) {

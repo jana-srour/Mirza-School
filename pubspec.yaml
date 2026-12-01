@@ -1,7 +1,7 @@
 name: mirza_school
 description: "A cross-platform digital library and media platform for Mirza School, powered by Supabase and Internet Archive."
 publish_to: 'none'
-version: 0.4.0
+version: 0.5.0
 
 environment:
   sdk: ^3.10.1
