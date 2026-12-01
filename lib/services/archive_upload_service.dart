@@ -250,6 +250,14 @@ class ArchiveUploadService {
     return '$safeBase$ext';
   }
 
+  static String titleFromFileName(String fileName) {
+    final extensionSeparator = fileName.lastIndexOf('.');
+    if (extensionSeparator <= 0 || extensionSeparator == fileName.length - 1) {
+      return fileName;
+    }
+    return fileName.substring(0, extensionSeparator);
+  }
+
   /// Direct upload to Internet Archive S3 API
   static Future<ArchiveUploadResult> uploadFile({
     required PlatformFile file,

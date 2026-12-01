@@ -136,12 +136,13 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
 
         try {
           final file = item.file;
+          final title = ArchiveUploadService.titleFromFileName(file.name);
           final fileType = ArchiveUploadService.getMediaTypeInfo(
             file.extension ?? '',
           )['appType']!;
           final result = await ArchiveUploadService.uploadFile(
             file: file,
-            title: file.name,
+            title: title,
             category: category,
             onRetry: (attempt, delay) {
               if (!mounted) return;
@@ -162,7 +163,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
           }
 
           await Supabase.instance.client.from('resources').insert({
-            'title': file.name,
+            'title': title,
             'type': fileType,
             'description': null,
             'archive_url': result.directUrl,

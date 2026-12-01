@@ -7,6 +7,12 @@ import 'package:http/http.dart' as http;
 import 'package:mirza_school/services/archive_upload_service.dart';
 
 void main() {
+  test('resource title uses the filename without its extension', () {
+    expect(ArchiveUploadService.titleFromFileName('lesson.mp3'), 'lesson');
+    expect(ArchiveUploadService.titleFromFileName('lesson'), 'lesson');
+    expect(ArchiveUploadService.titleFromFileName('.lesson'), '.lesson');
+  });
+
   test('retries Archive.org overloads using the same item URL', () async {
     final client = _SequenceClient([503, 200]);
     final waits = <Duration>[];
