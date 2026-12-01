@@ -23,6 +23,7 @@ class AdminBatchUploadWidget extends StatefulWidget {
 }
 
 class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
+  static const _interUploadPause = Duration(minutes: 2, seconds: 30);
   static const _supportedExtensions = [
     'pdf',
     'mp3',
@@ -45,6 +46,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
   String? _selectedCategory;
   String? _selectedSubfolder;
   bool _isUploading = false;
+  bool _isWaitingBetweenUploads = false;
 
   Future<void> _pickFiles() async {
     try {
@@ -123,7 +125,8 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
     setState(() => _isUploading = true);
     var succeeded = 0;
     try {
-      for (final item in pendingFiles) {
+      for (var index = 0; index < pendingFiles.length; index++) {
+        final item = pendingFiles[index];
         if (!mounted) return;
         setState(() {
           item.status = _BatchUploadStatus.uploading;
@@ -187,9 +190,22 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
                 .replaceAll('{error}', error.toString());
           });
         }
+
+        if (index < pendingFiles.length - 1) {
+          if (!mounted) return;
+          setState(() => _isWaitingBetweenUploads = true);
+          await Future.delayed(_interUploadPause);
+          if (!mounted) return;
+          setState(() => _isWaitingBetweenUploads = false);
+        }
       }
     } finally {
-      if (mounted) setState(() => _isUploading = false);
+      if (mounted) {
+        setState(() {
+          _isUploading = false;
+          _isWaitingBetweenUploads = false;
+        });
+      }
     }
 
     if (!mounted) return;
@@ -404,6 +420,29 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
                       : activeUploads.first.progress,
                   color: accent,
                   backgroundColor: isDark ? Colors.white12 : Colors.black12,
+                ),
+              if (_isWaitingBetweenUploads)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          strings.text('batch_upload_pause'),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
             ],
             const SizedBox(height: 12),
