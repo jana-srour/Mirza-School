@@ -55,7 +55,7 @@ class BatchUploadDraftStore {
 
   static Future<BatchUploadDraftFile> storeFile(PlatformFile file) async {
     final id =
-        '${DateTime.now().microsecondsSinceEpoch}_${_random.nextInt(1 << 32)}';
+        '${DateTime.now().microsecondsSinceEpoch}_${_random.nextInt(0x7fffffff)}';
     final bytes = await _readBytes(file);
     final savedFile = PlatformFile(
       name: file.name,
