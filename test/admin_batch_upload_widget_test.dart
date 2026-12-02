@@ -39,4 +39,53 @@ void main() {
       },
     );
   }
+
+  testWidgets('batch upload state survives switching to the library tab', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DefaultTabController(
+          length: 2,
+          child: Scaffold(
+            appBar: AppBar(
+              bottom: const TabBar(
+                tabs: [
+                  Tab(text: 'Studio'),
+                  Tab(text: 'Library'),
+                ],
+              ),
+            ),
+            body: TabBarView(
+              children: [
+                SingleChildScrollView(
+                  child: AdminBatchUploadWidget(
+                    categories: const ['Books'],
+                    subfoldersForCategory: (_) => const [],
+                    onConfigureArchiveKeys: () {},
+                    onPublished: () {},
+                  ),
+                ),
+                const Center(child: Text('Library inventory')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Books').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Library'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Studio'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Books'), findsOneWidget);
+  });
 }

@@ -25,7 +25,10 @@ class AdminBatchUploadWidget extends StatefulWidget {
   State<AdminBatchUploadWidget> createState() => _AdminBatchUploadWidgetState();
 }
 
-class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
+class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget>
+    with AutomaticKeepAliveClientMixin<AdminBatchUploadWidget> {
+  @override
+  bool get wantKeepAlive => true;
   static const _interUploadPause = Duration(minutes: 2, seconds: 30);
   static const _supportedExtensions = [
     'pdf',
@@ -350,6 +353,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     const accent = Color(0xFFF59E0B);
     const deepEmerald = Color(0xFF0F172A);
     final isDark = Theme.of(context).brightness == Brightness.dark;
