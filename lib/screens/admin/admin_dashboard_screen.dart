@@ -9,7 +9,6 @@ import '../../providers/settings_provider.dart';
 import '../../services/archive_upload_service.dart';
 import '../../widgets/archive_cover_editor.dart';
 import '../../widgets/cover_image.dart';
-import 'admin_batch_upload_widget.dart';
 import 'admin_upload_widget.dart';
 import 'admin_playlists_screen.dart';
 import 'admin_quotes_screen.dart';
@@ -622,15 +621,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   ],
                 ),
                 const SizedBox(height: 12),
-                AdminBatchUploadWidget(
-                  categories: _categories,
-                  subfoldersForCategory: resProv.subfoldersForCategory,
-                  onConfigureArchiveKeys: _showCredentialsDialog,
-                  onPublished: () {
-                    _fetchData();
-                  },
-                ),
-                const SizedBox(height: 16),
                 // Full Luxury Publishing Studio
                 AdminUploadWidget(
                   onPublished: () {

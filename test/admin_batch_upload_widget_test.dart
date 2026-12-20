@@ -6,8 +6,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   for (final language in [
-    (locale: const Locale('ar'), title: 'رفع مجموعة ملفات'),
-    (locale: const Locale('en'), title: 'Batch upload'),
+    (
+      locale: const Locale('ar'),
+      title: 'رفع مجموعة ملفات',
+      noCategory: 'بلا تصنيف',
+    ),
+    (
+      locale: const Locale('en'),
+      title: 'Batch upload',
+      noCategory: 'No category',
+    ),
   ]) {
     testWidgets(
       'batch uploader follows the selected app language (${language.locale.languageCode})',
@@ -36,6 +44,7 @@ void main() {
         );
 
         expect(find.text(language.title), findsOneWidget);
+        expect(find.text(language.noCategory), findsOneWidget);
       },
     );
   }

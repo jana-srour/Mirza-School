@@ -9,6 +9,7 @@ import '../../providers/resource_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/archive_upload_service.dart';
 import '../../widgets/archive_cover_editor.dart';
+import 'admin_batch_upload_widget.dart';
 
 class AdminUploadWidget extends StatefulWidget {
   final VoidCallback? onPublished;
@@ -19,7 +20,10 @@ class AdminUploadWidget extends StatefulWidget {
   State<AdminUploadWidget> createState() => _AdminUploadWidgetState();
 }
 
-class _AdminUploadWidgetState extends State<AdminUploadWidget> {
+class _AdminUploadWidgetState extends State<AdminUploadWidget>
+    with SingleTickerProviderStateMixin {
+  late final TabController _studioTabController;
+  int _selectedStudioTab = 0;
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descController = TextEditingController();
@@ -36,9 +40,7 @@ class _AdminUploadWidgetState extends State<AdminUploadWidget> {
   double _uploadProgress = 0.0;
   String _uploadStatus = '';
   bool _hasArchiveKeys = false;
-  bool get _requiresArchiveKeys =>
-      _resourceType != 'text' &&
-      (_resourceType != 'post' || _selectedFiles.isNotEmpty);
+  bool get _requiresArchiveKeys => _selectedFiles.isNotEmpty;
 
   PlatformFile? get _firstSelectedImage {
     const imageExtensions = {'jpg', 'jpeg', 'png', 'gif', 'webp'};
@@ -60,6 +62,7 @@ class _AdminUploadWidgetState extends State<AdminUploadWidget> {
   @override
   void initState() {
     super.initState();
+    _studioTabController = TabController(length: 2, vsync: this);
     _checkArchiveKeys();
   }
 
@@ -71,6 +74,7 @@ class _AdminUploadWidgetState extends State<AdminUploadWidget> {
   @override
   void dispose() {
     _countdownTimer?.cancel();
+    _studioTabController.dispose();
     _titleController.dispose();
     _descController.dispose();
     _textContentController.dispose();
@@ -382,35 +386,17 @@ class _AdminUploadWidgetState extends State<AdminUploadWidget> {
 
     final textContent = _textContentController.text.trim();
     final hasArchiveFiles = _selectedFiles.isNotEmpty;
-    if (_resourceType != 'text' &&
-        _resourceType != 'post' &&
-        _selectedFiles.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select a file to upload.'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-      return;
-    }
-
-    if (_resourceType == 'post' &&
-        _selectedFiles.isEmpty &&
-        textContent.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('أضف نصاً أو ملفاً واحداً على الأقل للمنشور.'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-      return;
-    }
 
     if (_requiresArchiveKeys && !_hasArchiveKeys) {
       _showCredentialsDialog();
       return;
     }
 
+    final title = _titleController.text.trim().isNotEmpty
+        ? _titleController.text.trim()
+        : _selectedFiles.isNotEmpty
+        ? ArchiveUploadService.titleFromFileName(_selectedFiles.first.name)
+        : '';
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final delaySeconds = settings.archiveIngestionDelaySeconds;
 
@@ -434,7 +420,7 @@ class _AdminUploadWidgetState extends State<AdminUploadWidget> {
 
         final uploadResult = await ArchiveUploadService.uploadFile(
           file: file,
-          title: _titleController.text.trim(),
+          title: title,
           description: _descController.text.trim(),
           category: _selectedCategory,
           onProgress: (progress, sent, total) {
@@ -488,7 +474,7 @@ class _AdminUploadWidgetState extends State<AdminUploadWidget> {
       final insertResponse = await Supabase.instance.client
           .from('resources')
           .insert({
-            'title': _titleController.text.trim(),
+            'title': title,
             'description': _descController.text.trim().isEmpty
                 ? null
                 : _descController.text.trim(),
@@ -590,10 +576,6 @@ class _AdminUploadWidgetState extends State<AdminUploadWidget> {
 
     final resourceProvider = Provider.of<ResourceProvider>(context);
     final categories = resourceProvider.categories;
-
-    if (categories.isNotEmpty && !categories.contains(_selectedCategory)) {
-      _selectedCategory = categories.first;
-    }
 
     final delaySeconds = settings.archiveIngestionDelaySeconds;
 
@@ -908,481 +890,563 @@ class _AdminUploadWidgetState extends State<AdminUploadWidget> {
                     ],
                   ),
 
-                  // S3 Key Banner if missing
-                  if (_requiresArchiveKeys && !_hasArchiveKeys) ...[
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.amber.shade50,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.amber.shade400),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.info_outline, color: Colors.amber),
-                          const SizedBox(width: 10),
-                          const Expanded(
-                            child: Text(
-                              'يرجى ضبط مفاتيح Archive S3 لتمكين الرفع المباشر للأرشيف.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black87,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: _showCredentialsDialog,
-                            child: const Text(
-                              'إعداد',
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-
-                  const SizedBox(height: 20),
-
-                  // Resource Type Selector
-                  const Text(
-                    'نوع المادة المراد نشرها',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildTypeChip('pdf', 'كتاب PDF', Icons.picture_as_pdf),
-                        const SizedBox(width: 8),
-                        _buildTypeChip('audio', 'تسجيل صوتي', Icons.audiotrack),
-                        const SizedBox(width: 8),
-                        _buildTypeChip(
-                          'video',
-                          'مرئي / درس مصور',
-                          Icons.videocam,
-                        ),
-                        const SizedBox(width: 8),
-                        _buildTypeChip('image', 'صورة', Icons.image_outlined),
-                        const SizedBox(width: 8),
-                        _buildTypeChip(
-                          'text',
-                          'اقتباس / فائدة',
-                          Icons.format_quote,
-                        ),
-                        const SizedBox(width: 8),
-                        _buildTypeChip(
-                          'post',
-                          'منشور متعدد الوسائط',
-                          Icons.post_add,
-                        ),
-                      ],
-                    ),
-                  ),
-
                   const SizedBox(height: 18),
-
-                  // Drop zone for Media Files
-                  if (_resourceType != 'text') ...[
-                    InkWell(
-                      onTap: _isUploading ? null : _pickFile,
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 20,
-                          horizontal: 16,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF1E293B)
-                              : const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: _selectedFiles.isEmpty
-                                ? radiantGold.withValues(alpha: 0.4)
-                                : radiantGold,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            Icon(
-                              _selectedFiles.isEmpty
-                                  ? Icons.file_upload_outlined
-                                  : Icons.check_circle_outline,
-                              size: 40,
-                              color: radiantGold,
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              _selectedFiles.isEmpty
-                                  ? _resourceType == 'post'
-                                        ? 'اضغط لإضافة صور أو ملفات للمنشور'
-                                        : 'اضغط لاختيار ملف ${_resourceType.toUpperCase()}'
-                                  : _resourceType == 'post'
-                                  ? 'تم اختيار ${_selectedFiles.length} ملف • اضغط لإضافة المزيد'
-                                  : _selectedFiles.first.name,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                                color: isDark ? Colors.white : Colors.black87,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _selectedFiles.isEmpty
-                                  ? 'الصيغ المدعومة: ${switch (_resourceType) {
-                                      'pdf' => 'PDF',
-                                      'audio' => 'MP3, M4A, WAV, AAC, OGG',
-                                      'video' => 'MP4, MKV, MOV, WEBM',
-                                      'image' => 'JPG, PNG, GIF, WEBP',
-                                      _ => 'PDF, صوت، فيديو وصور',
-                                    }}'
-                                  : _resourceType == 'post'
-                                  ? 'اختر صوراً أو ملفات إضافية كلما ضغطت هنا'
-                                  : '${_formatFileSize(_selectedFiles.first.size)} • اضغط للاستبدال',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey,
-                              ),
-                            ),
-                          ],
-                        ),
+                  TabBar(
+                    controller: _studioTabController,
+                    onTap: (index) =>
+                        setState(() => _selectedStudioTab = index),
+                    tabs: const [
+                      Tab(
+                        icon: Icon(Icons.cloud_upload_outlined),
+                        text: 'نشر مادة',
                       ),
-                    ),
-                    if (_selectedFiles.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          for (
-                            var index = 0;
-                            index < _selectedFiles.length;
-                            index++
-                          )
-                            InputChip(
-                              label: Text(
-                                '${_selectedFiles[index].name} (${_formatFileSize(_selectedFiles[index].size)})',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              onDeleted: _isUploading
-                                  ? null
-                                  : () => setState(
-                                      () => _selectedFiles.removeAt(index),
-                                    ),
-                            ),
-                        ],
+                      Tab(
+                        icon: Icon(Icons.library_add_outlined),
+                        text: 'رفع مجموعة',
                       ),
                     ],
-                    const SizedBox(height: 16),
-                  ],
-
-                  // Title Field
-                  TextFormField(
-                    controller: _titleController,
-                    decoration: InputDecoration(
-                      labelText: 'عنوان المادة *',
-                      hintText: 'مثال: شرح كتاب التوحيد - الدرس الأول',
-                      prefixIcon: const Icon(Icons.title, color: radiantGold),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    validator: (val) => val == null || val.trim().isEmpty
-                        ? 'عنوان المادة مطلوب'
-                        : null,
+                    labelColor: radiantGold,
+                    unselectedLabelColor: Colors.grey,
+                    indicatorColor: radiantGold,
                   ),
-
                   const SizedBox(height: 14),
+                  Offstage(
+                    offstage: _selectedStudioTab != 0,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // S3 Key Banner if missing
+                        if (_requiresArchiveKeys && !_hasArchiveKeys) ...[
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.amber.shade50,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.amber.shade400),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.info_outline,
+                                  color: Colors.amber,
+                                ),
+                                const SizedBox(width: 10),
+                                const Expanded(
+                                  child: Text(
+                                    'يرجى ضبط مفاتيح Archive S3 لتمكين الرفع المباشر للأرشيف.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.black87,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: _showCredentialsDialog,
+                                  child: const Text(
+                                    'إعداد',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
 
-                  // Category Selector with quick add
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: categories.contains(_selectedCategory)
-                              ? _selectedCategory
-                              : null,
+                        const SizedBox(height: 20),
+
+                        // Resource Type Selector
+                        const Text(
+                          'نوع المادة المراد نشرها',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _buildTypeChip(
+                                'pdf',
+                                'كتاب PDF',
+                                Icons.picture_as_pdf,
+                              ),
+                              const SizedBox(width: 8),
+                              _buildTypeChip(
+                                'audio',
+                                'تسجيل صوتي',
+                                Icons.audiotrack,
+                              ),
+                              const SizedBox(width: 8),
+                              _buildTypeChip(
+                                'video',
+                                'مرئي / درس مصور',
+                                Icons.videocam,
+                              ),
+                              const SizedBox(width: 8),
+                              _buildTypeChip(
+                                'image',
+                                'صورة',
+                                Icons.image_outlined,
+                              ),
+                              const SizedBox(width: 8),
+                              _buildTypeChip(
+                                'text',
+                                'اقتباس / فائدة',
+                                Icons.format_quote,
+                              ),
+                              const SizedBox(width: 8),
+                              _buildTypeChip(
+                                'post',
+                                'منشور متعدد الوسائط',
+                                Icons.post_add,
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 18),
+
+                        // Drop zone for Media Files
+                        if (_resourceType != 'text') ...[
+                          InkWell(
+                            onTap: _isUploading ? null : _pickFile,
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 20,
+                                horizontal: 16,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0xFF1E293B)
+                                    : const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: _selectedFiles.isEmpty
+                                      ? radiantGold.withValues(alpha: 0.4)
+                                      : radiantGold,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    _selectedFiles.isEmpty
+                                        ? Icons.file_upload_outlined
+                                        : Icons.check_circle_outline,
+                                    size: 40,
+                                    color: radiantGold,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    _selectedFiles.isEmpty
+                                        ? _resourceType == 'post'
+                                              ? 'اضغط لإضافة صور أو ملفات للمنشور'
+                                              : 'اضغط لاختيار ملف ${_resourceType.toUpperCase()}'
+                                        : _resourceType == 'post'
+                                        ? 'تم اختيار ${_selectedFiles.length} ملف • اضغط لإضافة المزيد'
+                                        : _selectedFiles.first.name,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                      color: isDark
+                                          ? Colors.white
+                                          : Colors.black87,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _selectedFiles.isEmpty
+                                        ? 'الصيغ المدعومة: ${switch (_resourceType) {
+                                            'pdf' => 'PDF',
+                                            'audio' => 'MP3, M4A, WAV, AAC, OGG',
+                                            'video' => 'MP4, MKV, MOV, WEBM',
+                                            'image' => 'JPG, PNG, GIF, WEBP',
+                                            _ => 'PDF, صوت، فيديو وصور',
+                                          }}'
+                                        : _resourceType == 'post'
+                                        ? 'اختر صوراً أو ملفات إضافية كلما ضغطت هنا'
+                                        : '${_formatFileSize(_selectedFiles.first.size)} • اضغط للاستبدال',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (_selectedFiles.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                for (
+                                  var index = 0;
+                                  index < _selectedFiles.length;
+                                  index++
+                                )
+                                  InputChip(
+                                    label: Text(
+                                      '${_selectedFiles[index].name} (${_formatFileSize(_selectedFiles[index].size)})',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    onDeleted: _isUploading
+                                        ? null
+                                        : () => setState(
+                                            () =>
+                                                _selectedFiles.removeAt(index),
+                                          ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                        ],
+
+                        // Title Field
+                        TextFormField(
+                          controller: _titleController,
                           decoration: InputDecoration(
-                            labelText: 'التصنيف *',
+                            labelText: 'عنوان المادة',
+                            hintText: 'مثال: شرح كتاب التوحيد - الدرس الأول',
                             prefixIcon: const Icon(
-                              Icons.category,
+                              Icons.title,
                               color: radiantGold,
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
                           ),
-                          items: categories
-                              .map(
-                                (c) =>
-                                    DropdownMenuItem(value: c, child: Text(c)),
-                              )
-                              .toList(),
-                          validator: (value) =>
-                              value == null ? 'أضف تصنيفاً أولاً' : null,
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _selectedCategory = val;
-                                _selectedSubfolder = '';
-                              });
-                            }
-                          },
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton.filled(
-                        style: IconButton.styleFrom(
-                          backgroundColor: deepEmerald,
-                        ),
-                        icon: const Icon(Icons.add, color: radiantGold),
-                        tooltip: 'تصنيف جديد',
-                        onPressed: _showAddCategoryDialog,
-                      ),
-                    ],
-                  ),
 
-                  if (resourceProvider
-                      .subfoldersForCategory(_selectedCategory)
-                      .isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      initialValue: _selectedSubfolder,
-                      decoration: InputDecoration(
-                        labelText: 'المجلد الفرعي (اختياري)',
-                        prefixIcon: const Icon(
-                          Icons.folder_open_outlined,
-                          color: radiantGold,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      items: [
-                        const DropdownMenuItem(
-                          value: '',
-                          child: Text('المجلد الرئيسي'),
-                        ),
-                        ...resourceProvider
-                            .subfoldersForCategory(_selectedCategory)
-                            .map(
-                              (subfolder) => DropdownMenuItem(
-                                value: subfolder,
-                                child: Text(subfolder),
-                              ),
-                            ),
-                      ],
-                      onChanged: (value) =>
-                          setState(() => _selectedSubfolder = value ?? ''),
-                    ),
-                  ],
+                        const SizedBox(height: 14),
 
-                  const SizedBox(height: 14),
-
-                  // Quote Content if Text type
-                  if (_resourceType == 'text' || _resourceType == 'post') ...[
-                    TextFormField(
-                      controller: _textContentController,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        labelText: _resourceType == 'text'
-                            ? 'نص الفائدة أو الاقتباس *'
-                            : 'نص المنشور (اختياري)',
-                        hintText: _resourceType == 'text'
-                            ? 'اكتب نص الفائدة العلمية أو الحديث هنا...'
-                            : 'اكتب نصاً يرافق الملفات المرفقة...',
-                        prefixIcon: const Icon(
-                          Icons.format_quote,
-                          color: radiantGold,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      validator: (val) =>
-                          _resourceType == 'text' &&
-                              (val == null || val.trim().isEmpty)
-                          ? 'نص الفائدة مطلوب'
-                          : null,
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-
-                  // Description Field
-                  TextFormField(
-                    controller: _descController,
-                    maxLines: 2,
-                    decoration: InputDecoration(
-                      labelText: 'نبذة أو وصف مختصر (اختياري)',
-                      hintText: 'موجز عن المحتوى والمؤلف والفوائد المستنبطة',
-                      prefixIcon: const Icon(
-                        Icons.description,
-                        color: radiantGold,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                  ),
-
-                  if (_resourceType == 'post') ...[
-                    const SizedBox(height: 14),
-                    ArchiveCoverEditor(
-                      imageUrl: _coverImageUrl,
-                      previewBytes: _coverImageHidden
-                          ? null
-                          : _firstSelectedImage?.bytes,
-                      uploadTitle: _titleController.text,
-                      onChanged: (url) => setState(() {
-                        _coverImageUrl = url;
-                        _coverImageHidden = url == null;
-                      }),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'أول صورة في مرفقات المنشور تُستخدم غلافاً تلقائياً، '
-                      'ويمكنك رفع غلاف مستقل أو إزالة الغلاف.',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                  ],
-
-                  const SizedBox(height: 20),
-
-                  // Upload Progress Section
-                  if (_isUploading) ...[
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                        // Category Selector with quick add
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Expanded(
-                              child: Text(
-                                _uploadStatus,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                              child: DropdownButtonFormField<String>(
+                                initialValue: _selectedCategory.isEmpty
+                                    ? ''
+                                    : categories.contains(_selectedCategory)
+                                    ? _selectedCategory
+                                    : null,
+                                decoration: InputDecoration(
+                                  labelText: 'التصنيف (اختياري)',
+                                  prefixIcon: const Icon(
+                                    Icons.category,
+                                    color: radiantGold,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                items:
+                                    categories
+                                        .map(
+                                          (c) => DropdownMenuItem(
+                                            value: c,
+                                            child: Text(c),
+                                          ),
+                                        )
+                                        .toList()
+                                      ..insert(
+                                        0,
+                                        const DropdownMenuItem<String>(
+                                          value: '',
+                                          child: Text('بلا تصنيف'),
+                                        ),
+                                      ),
+                                onChanged: (val) {
+                                  if (val != null) {
+                                    setState(() {
+                                      _selectedCategory = val;
+                                      _selectedSubfolder = '';
+                                    });
+                                  }
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton.filled(
+                              style: IconButton.styleFrom(
+                                backgroundColor: deepEmerald,
+                              ),
+                              icon: const Icon(Icons.add, color: radiantGold),
+                              tooltip: 'تصنيف جديد',
+                              onPressed: _showAddCategoryDialog,
+                            ),
+                          ],
+                        ),
+
+                        if (resourceProvider
+                            .subfoldersForCategory(_selectedCategory)
+                            .isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<String>(
+                            initialValue: _selectedSubfolder,
+                            decoration: InputDecoration(
+                              labelText: 'المجلد الفرعي (اختياري)',
+                              prefixIcon: const Icon(
+                                Icons.folder_open_outlined,
+                                color: radiantGold,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            items: [
+                              const DropdownMenuItem(
+                                value: '',
+                                child: Text('المجلد الرئيسي'),
+                              ),
+                              ...resourceProvider
+                                  .subfoldersForCategory(_selectedCategory)
+                                  .map(
+                                    (subfolder) => DropdownMenuItem(
+                                      value: subfolder,
+                                      child: Text(subfolder),
+                                    ),
+                                  ),
+                            ],
+                            onChanged: (value) => setState(
+                              () => _selectedSubfolder = value ?? '',
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 14),
+
+                        // Quote Content if Text type
+                        if (_resourceType == 'text' ||
+                            _resourceType == 'post') ...[
+                          TextFormField(
+                            controller: _textContentController,
+                            maxLines: 4,
+                            decoration: InputDecoration(
+                              labelText: _resourceType == 'text'
+                                  ? 'نص الفائدة أو الاقتباس (اختياري)'
+                                  : 'نص المنشور (اختياري)',
+                              hintText: _resourceType == 'text'
+                                  ? 'اكتب نص الفائدة العلمية أو الحديث هنا...'
+                                  : 'اكتب نصاً يرافق الملفات المرفقة...',
+                              prefixIcon: const Icon(
+                                Icons.format_quote,
+                                color: radiantGold,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+
+                        // Description Field
+                        TextFormField(
+                          controller: _descController,
+                          maxLines: 2,
+                          decoration: InputDecoration(
+                            labelText: 'نبذة أو وصف مختصر (اختياري)',
+                            hintText:
+                                'موجز عن المحتوى والمؤلف والفوائد المستنبطة',
+                            prefixIcon: const Icon(
+                              Icons.description,
+                              color: radiantGold,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+
+                        if (_resourceType == 'post') ...[
+                          const SizedBox(height: 14),
+                          ArchiveCoverEditor(
+                            imageUrl: _coverImageUrl,
+                            previewBytes: _coverImageHidden
+                                ? null
+                                : _firstSelectedImage?.bytes,
+                            uploadTitle: _titleController.text,
+                            onChanged: (url) => setState(() {
+                              _coverImageUrl = url;
+                              _coverImageHidden = url == null;
+                            }),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'أول صورة في مرفقات المنشور تُستخدم غلافاً تلقائياً، '
+                            'ويمكنك رفع غلاف مستقل أو إزالة الغلاف.',
+                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                          ),
+                        ],
+
+                        const SizedBox(height: 20),
+
+                        // Upload Progress Section
+                        if (_isUploading) ...[
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      _uploadStatus,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: radiantGold,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${(_uploadProgress * 100).toInt()}%',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: radiantGold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: LinearProgressIndicator(
+                                  value: _uploadProgress,
+                                  backgroundColor: radiantGold.withValues(
+                                    alpha: 0.2,
+                                  ),
                                   color: radiantGold,
+                                  minHeight: 8,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                          ),
+                        ],
+
+                        // Submit Button
+                        SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: deepEmerald,
+                              foregroundColor: Colors.white,
+                              elevation: 3,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                side: const BorderSide(
+                                  color: radiantGold,
+                                  width: 1,
                                 ),
                               ),
                             ),
+                            onPressed: _isUploading ? null : _handlePublish,
+                            child: _isUploading
+                                ? const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: radiantGold,
+                                        ),
+                                      ),
+                                      SizedBox(width: 12),
+                                      Text(
+                                        'جاري الرفع والنشر...',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        _resourceType == 'text' ||
+                                                (_resourceType == 'post' &&
+                                                    _selectedFiles.isEmpty)
+                                            ? Icons.post_add
+                                            : Icons.cloud_upload,
+                                        color: radiantGold,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        _resourceType == 'text'
+                                            ? 'نشر الفائدة الآن'
+                                            : _resourceType == 'post'
+                                            ? 'نشر المنشور والملفات'
+                                            : 'رفع ونشر المادة مع مؤقت التجهيز',
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ),
+
+                        // Ingestion hint
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.timer_outlined,
+                              size: 14,
+                              color: Colors.grey,
+                            ),
+                            const SizedBox(width: 6),
                             Text(
-                              '${(_uploadProgress * 100).toInt()}%',
+                              'مؤقت التجهيز مضبوط على $delaySeconds ثانية لتجنب ظهور خطأ (غير موجود).',
                               style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: radiantGold,
+                                fontSize: 11,
+                                color: Colors.grey,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: LinearProgressIndicator(
-                            value: _uploadProgress,
-                            backgroundColor: radiantGold.withValues(alpha: 0.2),
-                            color: radiantGold,
-                            minHeight: 8,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
                       ],
                     ),
-                  ],
-
-                  // Submit Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: deepEmerald,
-                        foregroundColor: Colors.white,
-                        elevation: 3,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: const BorderSide(color: radiantGold, width: 1),
-                        ),
-                      ),
-                      onPressed: _isUploading ? null : _handlePublish,
-                      child: _isUploading
-                          ? const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: radiantGold,
-                                  ),
-                                ),
-                                SizedBox(width: 12),
-                                Text(
-                                  'جاري الرفع والنشر...',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
-                                ),
-                              ],
-                            )
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  _resourceType == 'text' ||
-                                          (_resourceType == 'post' &&
-                                              _selectedFiles.isEmpty)
-                                      ? Icons.post_add
-                                      : Icons.cloud_upload,
-                                  color: radiantGold,
-                                ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  _resourceType == 'text'
-                                      ? 'نشر الفائدة الآن'
-                                      : _resourceType == 'post'
-                                      ? 'نشر المنشور والملفات'
-                                      : 'رفع ونشر المادة مع مؤقت التجهيز',
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
                   ),
-
-                  // Ingestion hint
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.timer_outlined,
-                        size: 14,
-                        color: Colors.grey,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'مؤقت التجهيز مضبوط على $delaySeconds ثانية لتجنب ظهور خطأ (غير موجود).',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    ],
+                  Offstage(
+                    offstage: _selectedStudioTab != 1,
+                    child: AdminBatchUploadWidget(
+                      categories: categories,
+                      subfoldersForCategory:
+                          resourceProvider.subfoldersForCategory,
+                      onConfigureArchiveKeys: _showCredentialsDialog,
+                      onPublished: () {
+                        widget.onPublished?.call();
+                        if (widget.onPublished == null) {
+                          unawaited(resourceProvider.fetchResources());
+                        }
+                      },
+                    ),
                   ),
                 ],
               ),

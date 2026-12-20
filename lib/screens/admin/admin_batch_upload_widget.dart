@@ -183,12 +183,6 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget>
         .where((item) => item.status != _BatchUploadStatus.published)
         .toList();
     if (pendingFiles.isEmpty) return;
-    if (category == null || !widget.categories.contains(category)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(strings.text('batch_select_category'))),
-      );
-      return;
-    }
 
     bool hasCredentials;
     try {
@@ -217,8 +211,15 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget>
       return;
     }
 
+    final selectedCategory =
+        category != null && widget.categories.contains(category)
+        ? category
+        : null;
     final subfolder =
-        widget.subfoldersForCategory(category).contains(_selectedSubfolder)
+        selectedCategory != null &&
+            widget
+                .subfoldersForCategory(selectedCategory)
+                .contains(_selectedSubfolder)
         ? _selectedSubfolder
         : null;
     setState(() => _isUploading = true);
@@ -244,7 +245,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget>
           final result = await ArchiveUploadService.uploadFile(
             file: file,
             title: title,
-            category: category,
+            category: selectedCategory,
             onRetry: (attempt, delay) {
               if (!mounted) return;
               setState(() {
@@ -273,7 +274,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget>
             'attachments': <Map<String, dynamic>>[],
             'cover_image_url': null,
             'cover_image_hidden': false,
-            'category': category,
+            'category': selectedCategory ?? '',
             'subfolder': subfolder ?? '',
           });
           if (!mounted) return;
@@ -359,7 +360,9 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isCompact = MediaQuery.sizeOf(context).width < 600;
     final strings = AppStrings.of(context);
-    final category = widget.categories.contains(_selectedCategory)
+    final category = _selectedCategory == ''
+        ? ''
+        : widget.categories.contains(_selectedCategory)
         ? _selectedCategory
         : null;
     final subfolders = category == null
@@ -375,14 +378,20 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget>
       (item) => item.status != _BatchUploadStatus.published,
     );
     final categoryField = DropdownButtonFormField<String>(
-      initialValue: category,
+      initialValue: category ?? '',
       decoration: InputDecoration(
         labelText: strings.text('batch_category'),
         border: const OutlineInputBorder(),
       ),
-      items: widget.categories
-          .map((value) => DropdownMenuItem(value: value, child: Text(value)))
-          .toList(),
+      items: [
+        DropdownMenuItem<String>(
+          value: '',
+          child: Text(strings.text('batch_no_category')),
+        ),
+        ...widget.categories.map(
+          (value) => DropdownMenuItem(value: value, child: Text(value)),
+        ),
+      ],
       onChanged: _isUploading || _isRestoringDraft
           ? null
           : (value) {
@@ -435,6 +444,160 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget>
             ],
           );
 
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: deepEmerald.withValues(alpha: 0.15),
+                border: Border.all(color: accent, width: 1.3),
+              ),
+              child: const Icon(Icons.library_add, color: accent, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    strings.text('batch_upload_title'),
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    strings.text('batch_upload_desc'),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        metadataFields,
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: accent,
+            side: BorderSide(color: accent.withValues(alpha: 0.7)),
+          ),
+          onPressed: _isUploading || _isRestoringDraft ? null : _pickFiles,
+          icon: const Icon(Icons.attach_file),
+          label: Text(strings.text('batch_choose_files')),
+        ),
+        if (_files.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          for (var index = 0; index < _files.length; index++)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                _files[index].status == _BatchUploadStatus.published
+                    ? Icons.check_circle
+                    : _files[index].status == _BatchUploadStatus.failed
+                    ? Icons.error_outline
+                    : Icons.insert_drive_file_outlined,
+                color: _files[index].status == _BatchUploadStatus.published
+                    ? Colors.green
+                    : _files[index].status == _BatchUploadStatus.failed
+                    ? Colors.red
+                    : accent,
+              ),
+              title: Text(
+                _files[index].file.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: _files[index].error == null
+                  ? Text(
+                      '${strings.text(_statusKey(_files[index].status))} • ${_formatSize(_files[index].file.size)}',
+                    )
+                  : Text(
+                      _files[index].error!,
+                      style: const TextStyle(color: Colors.red),
+                    ),
+              trailing: IconButton(
+                tooltip: strings.text('batch_remove_file'),
+                onPressed: _isUploading ? null : () => _removeFile(index),
+                icon: const Icon(Icons.close),
+              ),
+              visualDensity: VisualDensity.compact,
+            ),
+          if (_isUploading)
+            LinearProgressIndicator(
+              value: activeUploads.isEmpty
+                  ? null
+                  : activeUploads.first.progress,
+              color: accent,
+              backgroundColor: isDark ? Colors.white12 : Colors.black12,
+            ),
+          if (_isWaitingBetweenUploads)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: [
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      strings.text('batch_upload_pause'),
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: deepEmerald,
+                foregroundColor: accent,
+                side: const BorderSide(color: accent),
+              ),
+              onPressed: _isUploading || _isRestoringDraft || !hasPendingFiles
+                  ? null
+                  : _uploadBatch,
+              icon: _isUploading
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: accent,
+                      ),
+                    )
+                  : const Icon(Icons.cloud_upload_outlined),
+              label: Text(
+                _isUploading
+                    ? strings.text('batch_uploading')
+                    : strings.text('batch_upload'),
+              ),
+            ),
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: accent),
+              onPressed: _isUploading ? null : widget.onConfigureArchiveKeys,
+              icon: const Icon(Icons.vpn_key_outlined),
+              label: Text(strings.text('batch_archive_keys')),
+            ),
+          ],
+        ),
+      ],
+    );
     return Card(
       elevation: 3,
       shape: RoundedRectangleBorder(
@@ -453,169 +616,7 @@ class _AdminBatchUploadWidgetState extends State<AdminBatchUploadWidget>
           ),
         ),
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(9),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: deepEmerald.withValues(alpha: 0.15),
-                    border: Border.all(color: accent, width: 1.3),
-                  ),
-                  child: const Icon(Icons.library_add, color: accent, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        strings.text('batch_upload_title'),
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        strings.text('batch_upload_desc'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            metadataFields,
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: accent,
-                side: BorderSide(color: accent.withValues(alpha: 0.7)),
-              ),
-              onPressed: _isUploading || _isRestoringDraft ? null : _pickFiles,
-              icon: const Icon(Icons.attach_file),
-              label: Text(strings.text('batch_choose_files')),
-            ),
-            if (_files.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              for (var index = 0; index < _files.length; index++)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    _files[index].status == _BatchUploadStatus.published
-                        ? Icons.check_circle
-                        : _files[index].status == _BatchUploadStatus.failed
-                        ? Icons.error_outline
-                        : Icons.insert_drive_file_outlined,
-                    color: _files[index].status == _BatchUploadStatus.published
-                        ? Colors.green
-                        : _files[index].status == _BatchUploadStatus.failed
-                        ? Colors.red
-                        : accent,
-                  ),
-                  title: Text(
-                    _files[index].file.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: _files[index].error == null
-                      ? Text(
-                          '${strings.text(_statusKey(_files[index].status))} • ${_formatSize(_files[index].file.size)}',
-                        )
-                      : Text(
-                          _files[index].error!,
-                          style: const TextStyle(color: Colors.red),
-                        ),
-                  trailing: IconButton(
-                    tooltip: strings.text('batch_remove_file'),
-                    onPressed: _isUploading ? null : () => _removeFile(index),
-                    icon: const Icon(Icons.close),
-                  ),
-                  visualDensity: VisualDensity.compact,
-                ),
-              if (_isUploading)
-                LinearProgressIndicator(
-                  value: activeUploads.isEmpty
-                      ? null
-                      : activeUploads.first.progress,
-                  color: accent,
-                  backgroundColor: isDark ? Colors.white12 : Colors.black12,
-                ),
-              if (_isWaitingBetweenUploads)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Row(
-                    children: [
-                      const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          strings.text('batch_upload_pause'),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: deepEmerald,
-                    foregroundColor: accent,
-                    side: const BorderSide(color: accent),
-                  ),
-                  onPressed:
-                      _isUploading || _isRestoringDraft || !hasPendingFiles
-                      ? null
-                      : _uploadBatch,
-                  icon: _isUploading
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: accent,
-                          ),
-                        )
-                      : const Icon(Icons.cloud_upload_outlined),
-                  label: Text(
-                    _isUploading
-                        ? strings.text('batch_uploading')
-                        : strings.text('batch_upload'),
-                  ),
-                ),
-                TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: accent),
-                  onPressed: _isUploading
-                      ? null
-                      : widget.onConfigureArchiveKeys,
-                  icon: const Icon(Icons.vpn_key_outlined),
-                  label: Text(strings.text('batch_archive_keys')),
-                ),
-              ],
-            ),
-          ],
-        ),
+        child: content,
       ),
     );
   }

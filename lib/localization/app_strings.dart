@@ -114,7 +114,8 @@ class AppStrings {
       'batch_upload_title': 'رفع مجموعة ملفات',
       'batch_upload_desc':
           'ارفع عدة ملفات معاً؛ سيُنشر كل ملف في مادة مستقلة باسمه ونوعه المناسب.',
-      'batch_category': 'التصنيف *',
+      'batch_category': 'التصنيف (اختياري)',
+      'batch_no_category': 'بلا تصنيف',
       'batch_subfolder': 'المجلد الفرعي (اختياري)',
       'batch_no_subfolder': 'بلا مجلد فرعي',
       'batch_choose_files': 'اختيار ملفات متعددة',
@@ -245,7 +246,8 @@ class AppStrings {
       'batch_upload_title': 'Batch upload',
       'batch_upload_desc':
           'Upload several files together. Each file becomes a separate resource with its original filename and detected type.',
-      'batch_category': 'Category *',
+      'batch_category': 'Category (optional)',
+      'batch_no_category': 'No category',
       'batch_subfolder': 'Subfolder (optional)',
       'batch_no_subfolder': 'No subfolder',
       'batch_choose_files': 'Choose multiple files',
@@ -375,7 +377,8 @@ class AppStrings {
       'batch_upload_title': 'بارگذاری گروهی',
       'batch_upload_desc':
           'چند فایل را هم‌زمان بارگذاری کنید؛ هر فایل با نام اصلی و نوع تشخیص‌داده‌شده، منبعی جداگانه می‌شود.',
-      'batch_category': 'دسته‌بندی *',
+      'batch_category': 'دسته‌بندی (اختیاری)',
+      'batch_no_category': 'بدون دسته‌بندی',
       'batch_subfolder': 'زیرپوشه (اختیاری)',
       'batch_no_subfolder': 'بدون زیرپوشه',
       'batch_choose_files': 'انتخاب چند فایل',
@@ -501,7 +504,8 @@ class AppStrings {
       'batch_upload_title': 'فائلوں کا مجموعہ اپ لوڈ کریں',
       'batch_upload_desc':
           'کئی فائلیں ایک ساتھ اپ لوڈ کریں؛ ہر فائل اپنے اصل نام اور شناخت شدہ قسم کے ساتھ الگ مواد بنے گی۔',
-      'batch_category': 'زمرہ *',
+      'batch_category': 'زمرہ (اختیاری)',
+      'batch_no_category': 'کوئی زمرہ نہیں',
       'batch_subfolder': 'ذیلی فولڈر (اختیاری)',
       'batch_no_subfolder': 'ذیلی فولڈر نہیں',
       'batch_choose_files': 'متعدد فائلیں منتخب کریں',
@@ -626,7 +630,8 @@ class AppStrings {
       'batch_upload_title': 'Toplu dosya yükleme',
       'batch_upload_desc':
           'Birden fazla dosyayı birlikte yükleyin. Her dosya, özgün adı ve algılanan türüyle ayrı bir kaynak olarak yayımlanır.',
-      'batch_category': 'Kategori *',
+      'batch_category': 'Kategori (opsional)',
+      'batch_no_category': 'Tanpa kategori',
       'batch_subfolder': 'Alt klasör (isteğe bağlı)',
       'batch_no_subfolder': 'Alt klasör yok',
       'batch_choose_files': 'Birden fazla dosya seç',
@@ -753,7 +758,8 @@ class AppStrings {
       'batch_upload_title': 'Unggah banyak file',
       'batch_upload_desc':
           'Unggah beberapa file sekaligus. Setiap file diterbitkan sebagai sumber terpisah dengan nama asli dan jenis yang terdeteksi.',
-      'batch_category': 'Kategori *',
+      'batch_category': 'Kategori (opsional)',
+      'batch_no_category': 'Tanpa kategori',
       'batch_subfolder': 'Subfolder (opsional)',
       'batch_no_subfolder': 'Tanpa subfolder',
       'batch_choose_files': 'Pilih beberapa file',
@@ -883,7 +889,8 @@ class AppStrings {
       'batch_upload_title': 'Téléversement par lot',
       'batch_upload_desc':
           'Téléversez plusieurs fichiers à la fois. Chaque fichier devient une ressource distincte, avec son nom d’origine et son type détecté.',
-      'batch_category': 'Catégorie *',
+      'batch_category': 'Catégorie (facultative)',
+      'batch_no_category': 'Aucune catégorie',
       'batch_subfolder': 'Sous-dossier (facultatif)',
       'batch_no_subfolder': 'Aucun sous-dossier',
       'batch_choose_files': 'Choisir plusieurs fichiers',
@@ -1012,7 +1019,8 @@ class AppStrings {
       'batch_upload_title': 'Carga por lotes',
       'batch_upload_desc':
           'Carga varios archivos a la vez. Cada archivo se publicará como un recurso independiente con su nombre original y tipo detectado.',
-      'batch_category': 'Categoría *',
+      'batch_category': 'Categoría (opcional)',
+      'batch_no_category': 'Sin categoría',
       'batch_subfolder': 'Subcarpeta (opcional)',
       'batch_no_subfolder': 'Sin subcarpeta',
       'batch_choose_files': 'Elegir varios archivos',
@@ -1138,7 +1146,8 @@ class AppStrings {
       'batch_upload_title': 'একসঙ্গে একাধিক ফাইল আপলোড',
       'batch_upload_desc':
           'একসঙ্গে একাধিক ফাইল আপলোড করুন। প্রতিটি ফাইলের আসল নাম ও শনাক্ত করা ধরনসহ আলাদা উপকরণ প্রকাশিত হবে।',
-      'batch_category': 'বিভাগ *',
+      'batch_category': 'বিভাগ (ঐচ্ছিক)',
+      'batch_no_category': 'কোনো বিভাগ নেই',
       'batch_subfolder': 'উপফোল্ডার (ঐচ্ছিক)',
       'batch_no_subfolder': 'কোনো উপফোল্ডার নেই',
       'batch_choose_files': 'একাধিক ফাইল নির্বাচন করুন',
